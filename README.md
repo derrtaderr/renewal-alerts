@@ -44,7 +44,7 @@ Tested on simulated renewals, 60 days before the date. Each made-up customer has
 | Watch | 29% | 19% |
 | Healthy | 61% | 8% |
 
-At risk and Watch together caught 63% of the customers who left. The rest gave no sign in the data yet. In 40 more worlds with the reasons drawn at random, at-risk customers left at 2.2 to 4.9 times the rate of healthy ones. Every result, including the first version that failed, is in [docs/renewal-test.md](docs/renewal-test.md). Run it yourself with `npm run simulate`.
+At risk and Watch together caught 63% of the customers who left. The rest still looked healthy at 60 days. In 40 more worlds with the reasons drawn at random, at-risk customers left at 2.2 to 4.9 times the rate of healthy ones. Every result, including the first version that failed, is in [docs/renewal-test.md](docs/renewal-test.md). Run it yourself with `npm run simulate`.
 
 **See how it does on your own renewals.** Put past renewals in a file like [sample/past-renewals.csv](sample/past-renewals.csv) and run `npm run backtest -- your-renewals.csv`. It shows how many of the customers who left would have been marked, so you can change the weights to fit your business.
 
