@@ -7,6 +7,7 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "build": "node src/build.js",
-    "simulate": "node sim/run.js"
+    "simulate": "node sim/run.js",
+    "backtest": "node scripts/backtest.js"
   }
 }

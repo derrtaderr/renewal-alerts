@@ -1,5 +1,5 @@
 // A live run against a HubSpot developer test account, with made-up customers and a local stand-in for Slack.
-//   seed | build --out <file> | check <1|2|3> | worsen | slack | clean
+//   seed | build --out <file> | check <1-5> | worsen | resume | recancel | slack | clean
 // Env: HUBSPOT_TOKEN, OWNER_ID, PORTAL_ID, N8N_CREDENTIAL_ID; SLACK_PORT (default 5999).
 // It refuses any account HubSpot does not report as DEVELOPER_TEST.
 import fs from "node:fs";
@@ -52,9 +52,14 @@ if (cmd === "seed") {
   http.createServer((q, r) => { let b = ""; q.on("data", (d) => (b += d)); q.on("end", () => { fs.writeFileSync(SLACK, JSON.stringify([...heard(), JSON.parse(b).text], null, 1)); r.end("ok"); }); }).listen(PORT, "127.0.0.1");
 } else if (cmd === "worsen") {
   await hs("PATCH", `/crm/v3/objects/companies/${state().ids.C1}`, { properties: { rs_usage_trend: "down", rs_active_users_30d: "5", rs_billing_status: "past_due" } });
+} else if (cmd === "resume") {
+  await hs("PATCH", `/crm/v3/objects/companies/${state().ids.C4}`, { properties: { rs_billing_status: "active", rs_renewal_date: addDays(dayIn(new Date(), base.timezone), 200) } });
+} else if (cmd === "recancel") {
+  await hs("PATCH", `/crm/v3/objects/companies/${state().ids.C4}`, { properties: { rs_billing_status: "canceling", rs_renewal_date: "" } });
 } else if (cmd === "check") {
   // Run 1: everyone who should hear does. Run 2: nothing new. Run 3: only C1, which got worse.
-  const extra = arg === "3" ? 1 : 0;
+  // Run 4: C4 changed its mind about canceling, so its old alert is forgotten and it is healthy. Run 5: C4 cancels again and alerts again.
+  const extra = Number(arg) >= 3 ? 1 : 0;
   let bad = 0;
   const ok = (name, got, want) => { const pass = JSON.stringify(got) === JSON.stringify(want); if (!pass) bad++; console.log(`${pass ? "pass" : "FAIL"} ${name}${pass ? "" : `: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`}`); };
   const s = state();
@@ -62,8 +67,8 @@ if (cmd === "seed") {
   for (const c of customers) {
     const id = s.ids[c.id];
     const p = (await hs("GET", `/crm/v3/objects/companies/${id}?properties=ra_health,ra_health_score,ra_last_alert`)).json.properties;
-    const n = c.expect.alert ? 1 + (c.id === "C1" ? extra : 0) : 0;
-    const want = c.id === "C1" && extra ? { status: "at_risk", score: "35" } : { status: c.expect.status || null, score: c.expect.alert && c.expect.score !== null ? String(c.expect.score) : null };
+    const n = c.expect.alert ? 1 + (c.id === "C1" ? extra : 0) + (c.id === "C4" && arg === "5" ? 1 : 0) : 0;
+    const want = c.id === "C1" && extra ? { status: "at_risk", score: "35" } : c.id === "C4" && arg === "4" ? { status: "healthy", score: "100" } : { status: c.expect.status || null, score: c.expect.alert && c.expect.score !== null ? String(c.expect.score) : null };
     ok(`${c.name}: health, score, briefs, tasks, Slack`, [p.ra_health, p.ra_health_score || null, (await linked(id, "notes")).length, (await linked(id, "tasks")).length, slack.filter((t) => t.includes(c.name)).length], [want.status, want.score, n, n, n]);
   }
   console.log(bad ? `${bad} FAILED` : "all passed");
@@ -79,4 +84,4 @@ if (cmd === "seed") {
   const left = [];
   for (const id of Object.values(s.ids)) if ((await hs("GET", `/crm/v3/objects/companies/${id}`, null, [200, 404])).status === 200) left.push(id);
   console.log(left.length ? `LEFT BEHIND: ${left}` : `clean: ${Object.keys(s.ids).length} companies, ${s.calls.length} calls and ${s.fields.length} fields removed`);
-} else console.log("seed | build --out <file> | slack | check <1|2|3> | worsen | clean");
+} else console.log("seed | build --out <file> | slack | check <1-5> | worsen | resume | recancel | clean");

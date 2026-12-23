@@ -40,12 +40,12 @@ test("making any one signal worse never makes the account look better", () => {
     if (a.status === "at_risk") assert.equal(b.status, "at_risk", JSON.stringify(c));
   }
 });
-test("losing a field never makes a healthy account at risk or an unclear one healthy, and the gap is always named", () => {
+test("losing a field never makes an unclear account healthy, only marks one at risk when what is left scores under 60, and the gap is always named", () => {
   for (const c of all) for (const k of Object.keys(AXES)) {
     if (c[k] === null) continue;
     const a = S(c); const b = S({ ...c, [k]: null });
     // Watch is allowed: with no seat numbers, "usage is down but most seats are active" can no longer be said.
-    if (a.status === "healthy") assert.ok(b.status !== "at_risk", JSON.stringify(c));
+    if (a.status === "healthy") assert.ok(b.status !== "at_risk" || b.score < 60, JSON.stringify(c));
     assert.ok(b.signals.some((s) => s.level === "unknown"), JSON.stringify(c));
     if (a.status === "unclear") assert.notEqual(b.status, "healthy", JSON.stringify(c));
   }
@@ -73,7 +73,8 @@ test("cancel, change of mind, cancel again: both cancellations alert", () => {
   const first = run(cancel).alerts[0].key;
   assert.equal(run({ ...cancel, ra_last_alert: first }).alerts.length, 0);
   const back = run({ rs_renewal_date: "2027-11-01", ra_last_alert: first });
-  assert.deepEqual([back.alerts.length, back.updates], [0, [{ id: "9", properties: { ra_last_alert: "" } }]]);
+  assert.equal(back.alerts.length, 0);
+  assert.deepEqual([back.updates.length, back.updates[0].properties.ra_last_alert, back.updates[0].properties.ra_health], [1, "", "healthy"]);
   assert.equal(run({ ...cancel, ra_last_alert: "" }).alerts.length, 1);
   const asks = searchRequests(cfg, NOW)[0].body.filterGroups.flatMap((g) => g.filters);
   assert.ok(asks.some((f) => f.propertyName === "ra_last_alert" && f.value === first), "the search has to find them after they change their mind");

@@ -107,6 +107,9 @@ function buildAlert(c, health, when, today, daysLeft, key, config) {
     task: { subject: `${plain(c.name)} ${when}: ${label.toLowerCase()}`, body: `The prep brief is in the notes on this company.<br>Start here: ${html(asks[0])}`, due: `${due}T17:00:00Z` } };
 }
 
+const healthFields = (health) => ({ ra_health: health.status, ra_health_score: health.score === null ? "" : String(health.score),
+  ra_health_reasons: health.signals.map((s) => (s.level === "unknown" ? `Can't tell: ${s.text.toLowerCase()}` : s.text)).join("\n") });
+
 // Returns the health to save on every company, and an alert for the ones that need one.
 function planRun(records, config, now) {
   const today = dayIn(now, config.timezone);
@@ -122,16 +125,14 @@ function planRun(records, config, now) {
     const win = daysLeft !== null && daysLeft >= 0 ? windowFor(daysLeft, config.windows) : null;
     // They cancelled, then changed their mind. Forget the old alert so a second cancellation is not missed.
     const lastSlotOnFile = c.lastAlert.split("#")[0];
-    if (win === null && !canceling && lastSlotOnFile === "canceling") plan.updates.push({ id: c.id, properties: { ra_last_alert: "" } });
+    if (win === null && !canceling && lastSlotOnFile === "canceling") plan.updates.push({ id: c.id, properties: { ...healthFields(scoreHealth(c, config, now)), ra_last_alert: "" } });
     if (win === null && !canceling) { skip("no renewal in the windows"); continue; }
     if (config.intervalField && config.skipIntervals.map(word).includes(word(c.interval)) && !canceling) { skip("billing interval"); continue; }
     const mrr = num(c.mrr);
     if (mrr !== null && mrr < config.minMrr) { skip("under minMrr"); continue; }
     const health = scoreHealth(c, config, now);
-    const reasons = health.signals.map((s) => (s.level === "unknown" ? `Can't tell: ${s.text.toLowerCase()}` : s.text)).join("\n");
-    const score = health.score === null ? "" : String(health.score);
-    if (c.saved.health !== health.status || c.saved.score !== score || c.saved.reasons !== reasons)
-      plan.updates.push({ id: c.id, properties: { ra_health: health.status, ra_health_score: score, ra_health_reasons: reasons } });
+    const fields = healthFields(health);
+    if (c.saved.health !== fields.ra_health || c.saved.score !== fields.ra_health_score || c.saved.reasons !== fields.ra_health_reasons) plan.updates.push({ id: c.id, properties: fields });
     // One alert per window, plus one more if the account turns at risk inside it.
     const slot = canceling ? "canceling" : `${c.renewalDate}|${win}`;
     const [lastSlot, lastStatus] = c.lastAlert.split("#");

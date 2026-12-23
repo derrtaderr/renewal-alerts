@@ -4,7 +4,7 @@ A free n8n template that tells the account owner in Slack when a HubSpot custome
 
 ```
 *Birch Demo* renews in 58 days (2027-02-19)
-*At risk* (20 out of 100) · $3,500 a month
+*At risk* (30 out of 100) · $3,500 a month
 🔴 Usage is down on the month before
 🔴 12 of 50 paid seats active in 30 days
 🔴 4 open support tickets
@@ -15,7 +15,7 @@ A free n8n template that tells the account owner in Slack when a HubSpot custome
 Every morning it:
 
 1. Finds customers renewing in the next 90 days, and customers whose plan is set to cancel.
-2. Scores each account on five things and saves the health, the score and the reasons on the company.
+2. Scores each of those accounts on five things and saves the health, the score and the reasons on the company.
 3. For each account that needs an alert, writes the brief, creates the task and sends the Slack message.
 
 The owner hears once at 90 days, once at 60 and once at 30, plus once more if the account turns at risk in between.
@@ -24,17 +24,29 @@ The owner hears once at 90 days, once at 60 and once at 30, plus once more if th
 
 | What it reads | Weight | Good | At risk |
 |---|---|---|---|
-| Usage trend | 30 | Up or steady | Down, or nobody using it |
-| Paid seats in use | 20 | 70% or more | Under 40% |
+| Paid seats in use | 30 | 70% or more | Under 40% |
+| Usage trend | 20 | Up or steady | Down, or nobody using it |
 | Billing | 20 | Up to date | Past due, unpaid, canceling |
 | Open support tickets | 15 | None | 3 or more |
 | Last conversation | 15 | Last 30 days | More than 60 days ago |
 
-Under 60 is **At risk**. A customer who is canceling, canceled or unpaid is always at risk. Every weight and cutoff is in one settings block.
+Under 60 is **At risk**. At 60 or over with something wrong is **Watch**. **Healthy** means nothing is wrong. A customer who is canceling, canceled or unpaid is always at risk. Every weight and cutoff is in one settings block.
 
 **Missing data is never counted as good.** The alert says what it can't tell, and an account with less than 60% of the picture filled in reads **Unclear** instead of Healthy.
 
-The score is a set of rules you can read, for deciding who to call first. It has not been tested against real churn, so it does not predict who will leave.
+## Does it spot the customers who leave?
+
+Tested on simulated renewals, 60 days before the date. Each made-up customer has a hidden reason to stay or go, and the score only sees the HubSpot fields.
+
+| Marked | Share of accounts | Left at renewal |
+|---|---|---|
+| At risk | 9% | 31% |
+| Watch | 29% | 19% |
+| Healthy | 61% | 8% |
+
+At risk and Watch together caught 63% of the customers who left. The rest gave no sign in the data yet. In 40 more worlds with the reasons drawn at random, at-risk customers left at 2.2 to 4.9 times the rate of healthy ones. Every result, including the first version that failed, is in [docs/renewal-test.md](docs/renewal-test.md). Run it yourself with `npm run simulate`.
+
+**See how it does on your own renewals.** Put past renewals in a file like [sample/past-renewals.csv](sample/past-renewals.csv) and run `npm run backtest -- your-renewals.csv`. It shows how many of the customers who left would have been marked, so you can change the weights to fit your business.
 
 ## Set up
 
@@ -61,7 +73,7 @@ The defaults are the fields [stripe-to-hubspot-sync](https://github.com/derrtade
 
 ## Tests
 
-`npm test` runs the scoring and the code inside the template against [eight made-up customers with an answer key](sample/customers.json). What was run live, and what was not, is in [docs/live-test-2026-12-23.md](docs/live-test-2026-12-23.md).
+`npm test` runs every combination of the five signals, a year of mornings for 300 customers, and the code inside the template against [eight made-up customers with an answer key](sample/customers.json). The live runs on n8n and HubSpot are in [docs/live-test-2026-12-23.md](docs/live-test-2026-12-23.md).
 
 `src/` holds the readable code. `npm run build` writes it into `workflow.json`.
 
