@@ -1,0 +1,13 @@
+{
+  "about": "Made-up customers with the answer each should get. days = days until the renewal; contactDaysAgo = days since the last conversation.",
+  "customers": [
+    { "id": "C1", "name": "Alder Demo", "days": 85, "mrr": 2000, "billing": "active", "seats": 40, "active": 36, "trend": "up", "tickets": 0, "contactDaysAgo": 10, "expect": { "alert": true, "status": "healthy", "score": 100, "slot": 90 } },
+    { "id": "C2", "name": "Birch Demo", "days": 58, "mrr": 3500, "billing": "active", "seats": 50, "active": 12, "trend": "down", "tickets": 4, "contactDaysAgo": 75, "expect": { "alert": true, "status": "at_risk", "score": 20, "slot": 60 } },
+    { "id": "C3", "name": "Cedar Demo", "days": 21, "mrr": 900, "billing": "active", "seats": null, "active": null, "trend": null, "tickets": null, "contactDaysAgo": null, "expect": { "alert": true, "status": "unclear", "score": null, "slot": 30 } },
+    { "id": "C4", "name": "Dogwood Demo", "days": null, "mrr": 5000, "billing": "canceling", "seats": 30, "active": 28, "trend": "flat", "tickets": 0, "contactDaysAgo": 5, "expect": { "alert": true, "status": "at_risk", "score": 25, "slot": "canceling" } },
+    { "id": "C5", "name": "Elm Demo", "days": 140, "mrr": 1200, "billing": "active", "seats": 10, "active": 9, "trend": "up", "tickets": 0, "contactDaysAgo": 12, "expect": { "alert": false } },
+    { "id": "C6", "name": "Fir Demo", "days": 30, "mrr": 1500, "billing": "past_due", "seats": 20, "active": 10, "trend": "flat", "tickets": 1, "contactDaysAgo": 45, "expect": { "alert": true, "status": "at_risk", "score": 55, "slot": 30 } },
+    { "id": "C7", "name": "Ginkgo Demo", "days": 0, "mrr": 700, "billing": "active", "seats": 1, "active": 5, "trend": "flat", "tickets": 0, "contactDaysAgo": 20, "expect": { "alert": true, "status": "healthy", "score": 100, "slot": 30 } },
+    { "id": "C8", "name": "Hazel Demo", "days": 45, "mrr": null, "billing": null, "seats": 25, "active": 2, "trend": "none", "tickets": null, "contactDaysAgo": null, "expect": { "alert": true, "status": "at_risk", "score": 0, "slot": 60 } }
+  ]
+}
