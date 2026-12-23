@@ -4,5 +4,9 @@
   "description": "A free n8n template that tells the account owner in Slack when a HubSpot customer's renewal is coming up, how healthy the account looks and why, with a prep brief and a task.",
   "license": "MIT",
   "private": true,
-  "scripts": { "test": "node --test test/*.test.js", "build": "node src/build.js" }
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node src/build.js",
+    "simulate": "node sim/run.js"
+  }
 }
