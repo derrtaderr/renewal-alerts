@@ -68,7 +68,7 @@ test("the search asks for renewals in the widest window or a canceling plan", ()
   const b = searchRequests(config(), new Date("2027-01-10T18:00:00Z"))[0].body;
   assert.deepEqual(b.filterGroups[0].filters[0], { propertyName: "rs_renewal_date", operator: "BETWEEN", value: String(Date.UTC(2027, 0, 10)), highValue: String(Date.UTC(2027, 3, 11) - 1) });
   assert.deepEqual(b.filterGroups[1].filters[0], { propertyName: "rs_billing_status", operator: "IN", values: ["canceling"] });
-  assert.equal(searchRequests(config({ fields: { billingStatus: null } }), new Date())[0].body.filterGroups.length, 1);
+  assert.equal(searchRequests(config({ fields: { billingStatus: null } }), new Date())[0].body.filterGroups.length, 2);
   assert.throws(() => searchRequests(config({ fields: { renewalDate: null } }), new Date()), /renewal date/);
 });
 test("more than 100 alerts are split into batches", () => {

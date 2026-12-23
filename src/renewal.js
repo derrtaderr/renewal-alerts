@@ -1,7 +1,7 @@
 // When a customer gets an alert, and what the alert, the brief and the task say.
 const { scoreHealth, num, word } = require("./health.js");
 
-const STATUS_LABEL = { healthy: "Healthy", at_risk: "At risk", unclear: "Unclear" };
+const STATUS_LABEL = { healthy: "Healthy", watch: "Watch", at_risk: "At risk", unclear: "Unclear" };
 
 function dayIn(date, timezone) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
@@ -30,13 +30,21 @@ function windowFor(daysLeft, windows) {
   return open.length ? Math.min(...open) : null;
 }
 
+// A renewal date that moves by a few days is the same renewal, not a new one.
+function sameSlot(a, b) {
+  if (a === b) return true;
+  const [dayA, winA] = a.split("|");
+  const [dayB, winB] = b.split("|");
+  return Boolean(winA) && winA === winB && Math.abs(dayNumber(dayA) - dayNumber(dayB)) <= 20;
+}
+
 const plain = (s) => String(s === null || s === undefined ? "" : s).replace(/[\r\n\t]+/g, " ").trim();
 const slackSafe = (s) => plain(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[*_~`]/g, "");
 const html = (s) => plain(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const money = (n, currency) => new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(n);
 
 const ASK = {
-  usage: { risk: "What changed in the last month? Who stopped using it, and why?" },
+  usage: { risk: "What changed in the last month? Who stopped using it, and why?", watch: "Usage dipped. Ask whether it is a quiet month or something changed." },
   seats: { risk: "Which teams were meant to use the empty seats? Offer help getting them started before price comes up.", watch: "Who has a seat and has not started? Ask what would help." },
   billing: { risk: "Sort out billing with their finance contact before the renewal call.", watch: "Ask when they expect billing to restart." },
   tickets: { risk: "Read the open tickets first and bring an answer on each one.", watch: "Check the open ticket and know where it stands." },
@@ -112,6 +120,9 @@ function planRun(records, config, now) {
     const canceling = config.cancelingValues.map(word).includes(word(c.billingStatus));
     const daysLeft = c.renewalDate ? dayNumber(c.renewalDate) - dayNumber(today) : null;
     const win = daysLeft !== null && daysLeft >= 0 ? windowFor(daysLeft, config.windows) : null;
+    // They cancelled, then changed their mind. Forget the old alert so a second cancellation is not missed.
+    const lastSlotOnFile = c.lastAlert.split("#")[0];
+    if (win === null && !canceling && lastSlotOnFile === "canceling") plan.updates.push({ id: c.id, properties: { ra_last_alert: "" } });
     if (win === null && !canceling) { skip("no renewal in the windows"); continue; }
     if (config.intervalField && config.skipIntervals.map(word).includes(word(c.interval)) && !canceling) { skip("billing interval"); continue; }
     const mrr = num(c.mrr);
@@ -124,7 +135,7 @@ function planRun(records, config, now) {
     // One alert per window, plus one more if the account turns at risk inside it.
     const slot = canceling ? "canceling" : `${c.renewalDate}|${win}`;
     const [lastSlot, lastStatus] = c.lastAlert.split("#");
-    if (lastSlot === slot && (lastStatus === "at_risk" || health.status !== "at_risk")) continue;
+    if (sameSlot(lastSlot, slot) && (lastStatus === "at_risk" || health.status !== "at_risk")) continue;
     const useDays = win === null ? null : daysLeft;
     const shown = useDays === null ? { ...c, renewalDate: null } : c;
     plan.alerts.push(buildAlert(shown, health, whenText(shown, useDays, canceling), today, useDays, `${slot}#${health.status}`, config));

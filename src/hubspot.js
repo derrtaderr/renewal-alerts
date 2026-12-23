@@ -11,8 +11,11 @@ function searchRequests(config, now) {
   if (!f.renewalDate) throw new Error("CONFIG.fields.renewalDate is empty: name the HubSpot company field that holds the renewal date.");
   // HubSpot answers 400 to a BETWEEN on "2027-01-10": it wants milliseconds. The last day counts in full.
   const at = (ymd, plus = 0) => String(Date.parse(`${ymd}T00:00:00Z`) + plus);
+  if (!config.windows.length) throw new Error("CONFIG.windows is empty: give at least one number of days.");
   const groups = [{ filters: [{ propertyName: f.renewalDate, operator: "BETWEEN", value: at(today), highValue: at(addDays(today, Math.max(...config.windows)), 864e5 - 1) }] }];
   if (f.billingStatus && config.cancelingValues.length) groups.push({ filters: [{ propertyName: f.billingStatus, operator: "IN", values: config.cancelingValues }] });
+  // Customers alerted as canceling, so a change of mind is noticed.
+  groups.push({ filters: [{ propertyName: "ra_last_alert", operator: "EQ", value: "canceling#at_risk" }] });
   const properties = [...new Set(["name", "domain", "hubspot_owner_id", config.intervalField, ...Object.values(f), ...RA_FIELDS].filter(Boolean))];
   const out = [];
   for (let after = 0; after < config.maxCompanies; after += HS_PAGE)

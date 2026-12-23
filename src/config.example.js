@@ -23,8 +23,8 @@ module.exports = {
   skipIntervals: ["month"],
   // What your billing field says when a customer has set their plan to cancel. They are found even with no renewal date.
   cancelingValues: ["canceling"],
-  weights: { usage: 30, seats: 20, billing: 20, tickets: 15, contact: 15 },
-  // Under this score an account is "at risk". Under this much known data (percent of the weights) it is "unclear".
+  weights: { usage: 20, seats: 30, billing: 20, tickets: 15, contact: 15 },
+  // Under this score an account is "at risk"; at or over it with something wrong is "watch". Under this much known data (percent of the weights) it is "unclear".
   atRiskBelow: 60,
   minKnownPercent: 60,
   // The highest score a customer who is canceling, canceled or unpaid can show.

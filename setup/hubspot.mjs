@@ -3,7 +3,7 @@
 import { hs } from "./client.mjs";
 
 const FIELDS = [
-  { name: "ra_health", label: "Renewal health", type: "enumeration", fieldType: "select", options: [["healthy", "Healthy"], ["at_risk", "At risk"], ["unclear", "Unclear"]].map(([value, label], i) => ({ value, label, displayOrder: i })) },
+  { name: "ra_health", label: "Renewal health", type: "enumeration", fieldType: "select", options: [["healthy", "Healthy"], ["watch", "Watch"], ["at_risk", "At risk"], ["unclear", "Unclear"]].map(([value, label], i) => ({ value, label, displayOrder: i })) },
   { name: "ra_health_score", label: "Renewal health score", type: "number", fieldType: "number" },
   { name: "ra_health_reasons", label: "Renewal health reasons", type: "string", fieldType: "textarea" },
   { name: "ra_last_alert", label: "Last renewal alert (used by the workflow)", type: "string", fieldType: "text" },

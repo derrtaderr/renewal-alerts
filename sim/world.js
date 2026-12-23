@@ -33,8 +33,16 @@ const WORLDS = {
   random: { about: "Customers leave at random, whatever the signals say", base: null, p: {} },
 };
 
+// A world nobody chose: every story's frequency and strength is drawn at random, so the score cannot be tuned to it.
+function drawnWorld(seed) {
+  const r = rng(seed);
+  const p = {}; const push = {};
+  for (const [k, s] of Object.entries(STORIES)) { p[k] = clamp(s.p * r.between(0.3, 2.5), 0, 0.45); push[k] = s.push * r.between(0.4, 1.6); }
+  return { about: `Drawn at random (${seed})`, base: r.between(-3.8, -2.6), p, push };
+}
+
 function makeCustomer(id, world, r) {
-  const w = WORLDS[world];
+  const w = typeof world === "string" ? WORLDS[world] : world;
   const has = {};
   for (const [k, s] of Object.entries(STORIES)) has[k] = r.chance(w.p[k] === undefined ? s.p : w.p[k]);
   const seats = w.seats ? Math.round(r.between(...w.seats)) : Math.max(2, Math.round(Math.exp(2.9 + 0.95 * r.normal())));
@@ -49,7 +57,7 @@ function makeCustomer(id, world, r) {
   if (has.cardExpired) c.late.push([c.at.cardExpired, c.at.cardExpired + r.between(3, 21)]);
   if (has.budgetCut && r.chance(0.35)) c.late.push([c.at.budgetCut + r.between(0, 60), 400]);
   if (has.closing) c.late.push([c.at.closing + 20, 400]);
-  const push = Object.entries(STORIES).reduce((s, [k, v]) => s + (has[k] ? v.push : 0), 0);
+  const push = Object.entries(STORIES).reduce((s, [k, v]) => s + (has[k] ? (w.push ? w.push[k] : v.push) : 0), 0);
   c.leaves = r.chance(w.base === null ? 0.15 : sigmoid(w.base + push));
   // Four in ten leavers switch off renewal ahead of time. The rest say nothing until the day.
   c.cancelsOn = c.leaves && r.chance(0.4) ? r.between(270, 364) : null;
@@ -91,4 +99,4 @@ function hubspotRecord(c, day, termStart, blank = new Set()) {
   for (const f of blank) p[f] = "";
   return { id: c.id, properties: p };
 }
-module.exports = { rng, WORLDS, STORIES, makeCustomer, hubspotRecord, DAY };
+module.exports = { rng, WORLDS, STORIES, makeCustomer, drawnWorld, hubspotRecord, DAY };

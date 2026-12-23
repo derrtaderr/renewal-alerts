@@ -63,7 +63,7 @@ if (cmd === "seed") {
     const id = s.ids[c.id];
     const p = (await hs("GET", `/crm/v3/objects/companies/${id}?properties=ra_health,ra_health_score,ra_last_alert`)).json.properties;
     const n = c.expect.alert ? 1 + (c.id === "C1" ? extra : 0) : 0;
-    const want = c.id === "C1" && extra ? { status: "at_risk", score: "30" } : { status: c.expect.status || null, score: c.expect.alert && c.expect.score !== null ? String(c.expect.score) : null };
+    const want = c.id === "C1" && extra ? { status: "at_risk", score: "35" } : { status: c.expect.status || null, score: c.expect.alert && c.expect.score !== null ? String(c.expect.score) : null };
     ok(`${c.name}: health, score, briefs, tasks, Slack`, [p.ra_health, p.ra_health_score || null, (await linked(id, "notes")).length, (await linked(id, "tasks")).length, slack.filter((t) => t.includes(c.name)).length], [want.status, want.score, n, n, n]);
   }
   console.log(bad ? `${bad} FAILED` : "all passed");
